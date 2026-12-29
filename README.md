@@ -1,99 +1,261 @@
+[readme (2).md](https://github.com/user-attachments/files/36949772/readme.2.md)
+# Wuanyx UI Library
 
+A lightweight **Roblox Luau** UI library focused on fast startup (**FastBoot**), low memory overhead, and a clean **Black & White Monochrome** design.
 
-A Roblox Luau UI-library project with a Venyx-style page/section API, a dark interface, mobile layout support, and a collection of reusable controls.
+- **Core Version:** `3.1.0` (`source.lua`)
+- **Highlights:**
+  - **Minimal Monochrome Design:** Dark surfaces with crisp white accents (white active tab indicator, white button press outline, fixed white toggle knob, and no subtitle divider bar).
+  - **True Lazy Real-Instance Virtualization:** Sections with `virtualized = true` mount genuine UI controls only while visible and reuse parked slots through a bounded LRU cache to handle thousands of items smoothly.
+  - **Built-in Key System:** Borderless, icon-free draggable black-and-white popup with a `-` collapse button (`KEY` floating pill), `RightShift` toggle shortcut, and support for `key`, `keys`, `keyUrl`, and custom `validator` functions.
+  - **Multi-Device Ready:** Mouse and touch support out of the box (`mobileSupport = true`).
+  - **Configuration Management:** JSON save / load / export / import, optional `autoSave`, and `ResetDefaults()`.
+  - **Memory Safety & Diagnostics:** Scoped error capture (`GetErrors()`), automatic teardown on re-execution (`teardown`), and full cleanup via `UI:Destroy()`.
 
-> **Project/rebrand note:** This documentation uses the display name **Wuanyx UI**. The current upstream implementation still contains legacy `Venyx` identifiers and its loader points at the original repository. This pack does not alter or redistribute the implementation files. Before publishing a renamed runtime, make sure you have the project owner's permission and update the implementation's repository URL and branding consistently.
+---
 
-## Features documented by the current example and loader
+## Recommended Repository Layout
 
-- Pages and sections for organizing controls.
-- Buttons, toggles, textboxes, keybinds, color pickers, sliders, and progress bars.
-- Standard, searchable, and multi-select dropdowns.
-- Notifications and confirmation dialogs.
-- Theme accent changes.
-- Mobile window scaling and touch dragging.
-- Configuration export/import; file-based save/load where the runtime supports the required file APIs.
-- Lazy-loaded extended controls and service helpers.
+```text
+wuanyx-ui-lib/
+├── source.lua        # Core library (rename from source (43).lua)
+├── example.lua       # Full showcase demo of all UI features
+├── README.md         # Documentation
+├── CHANGELOG.md      # Version history
+├── CONTRIBUTING.md   # Contribution & performance guidelines
+├── LICENSE           # MIT License
+└── .gitignore
+```
 
-The exact available controls depend on the implementation files in the release you use. See [Components](docs/COMPONENTS.md) and [API](docs/API.md).
+---
 
-## Repository layout
+## Quick Start
 
-The current lazy-loader expects the implementation modules to sit together in the repository root:
-
-| File | Role |
-|---|---|
-| `loadersource.lua` | Entry point; loads the core module and installs lazy-loading stubs. |
-| `core.lua` | Core UI, window, page, section, and base-control implementation. |
-| `extra.lua` | Extended section controls. |
-| `service.lua` | UI services such as notifications, configuration, theme, state, and performance helpers. |
-| `virtual.lua` | Virtual-list implementation. |
-| `example.lua` | Example usage of the public API. |
-| `docs/` | Installation and API documentation. |
-
-This documentation pack contains the documentation and a rebranded example only. It intentionally does **not** include the restricted implementation modules.
-
-## Quick start
-
-1. Put the authorized implementation files (`loadersource.lua`, `core.lua`, `extra.lua`, `service.lua`, and `virtual.lua`) in the root of your repository.
-2. In `loadersource.lua`, set `BASE_URL` to the raw URL prefix of **your** repository. For example:
-
-   ```lua
-   local BASE_URL = "https://raw.githubusercontent.com/OWNER/REPOSITORY/refs/heads/main/"
-   ```
-
-3. Set `RAW_SOURCE_URL` in [`example.lua`](example.lua) to the raw URL of your `loadersource.lua`.
-4. Run the example only in an environment where `game:HttpGet` and `loadstring` are supported and permitted. These APIs are not available in a normal Roblox Studio `LocalScript` by default.
-
-See [Installation](docs/INSTALLATION.md) for details and limitations.
-
-## Minimal usage
+Replace `<USERNAME>`, `<REPO>`, and `<BRANCH>` with your GitHub repository details after uploading `source.lua`:
 
 ```lua
-local RAW_SOURCE_URL = "https://raw.githubusercontent.com/OWNER/REPOSITORY/refs/heads/main/loadersource.lua"
-
-local source = game:HttpGet(RAW_SOURCE_URL)
-local chunk, compileError = loadstring(source)
-assert(chunk, "Wuanyx loader compile failed: " .. tostring(compileError))
-
-local Wuanyx = chunk()
-assert(type(Wuanyx) == "table" and type(Wuanyx.new) == "function", "Wuanyx API was not returned")
+local SOURCE_URL = "https://raw.githubusercontent.com/<USERNAME>/<REPO>/<BRANCH>/source.lua"
+local body = game:HttpGet(SOURCE_URL .. "?t=" .. tostring(os.time()))
+local fn, err = loadstring(body)
+assert(fn, "[Wuanyx] Load failed: " .. tostring(err))
+local Wuanyx = fn()
 
 local UI = Wuanyx.new({
     title = "Wuanyx UI",
+    subtitle = "v3.1.0",
+    performanceMode = "Normal", -- "Normal" | "Performance" | "Ultra"
     mobileSupport = true,
 })
 
-local page = UI:addPage("Home")
-local section = page:addSection("General")
+local MainPage = UI:addPage({ title = "Main" })
+local Sec = MainPage:addSection({ title = "Basic", collapsible = true })
 
-section:addButton("Test notification", function()
-    UI:Notify("Wuanyx", "The UI is running.", 3)
-end)
+Sec:addToggle({
+    title = "Demo Toggle",
+    default = false,
+    flag = "DemoToggle",
+    callback = function(state)
+        print("Toggle:", state)
+    end,
+})
+
+Sec:addButton({
+    title = "Say Hello",
+    callback = function()
+        UI:Notify({ title = "Wuanyx UI", text = "Hello world!", duration = 2.5 })
+    end,
+})
 ```
 
-## Documentation
+> **Note:** Make sure the filename in `SOURCE_URL` (`source.lua` or `loadersource.lua`) matches the exact file uploaded to your branch.
 
-- [Installation](docs/INSTALLATION.md)
-- [API reference](docs/API.md)
-- [Components](docs/COMPONENTS.md)
-- [Themes](docs/THEMES.md)
-- [Example walkthrough](docs/EXAMPLES.md)
-- [Changelog](CHANGELOG.md)
-- [Contributing](CONTRIBUTING.md)
-- [Security](SECURITY.md)
-- [Support](SUPPORT.md)
+---
 
-## Compatibility notes
+## Constructor Options: `Wuanyx.new(options)`
 
-- The loader is a client-side script loader, not a server-side security boundary.
-- `mobileSupport` refers to the library window's responsive scaling and touch dragging. It does not replace Roblox's default mobile movement controls.
-- Portable config transfer is provided by `ExportConfig` and `ImportConfig`. File-based save/load depends on runtime-provided `writefile`/`readfile` APIs.
-- Keep the implementation's module filenames in sync with the loader. The lazy loader fetches `core.lua`, and on demand may fetch `extra.lua`, `service.lua`, and `virtual.lua`.
-- The source's `CACHE_VERSION` is a cache revision. Do not assume it is the public release version.
+| Option | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `title` | `string` | `"Venyx"` | Main window title |
+| `subtitle` | `string` | `"FastBoot 3.1.0"` | Subtitle text under the title |
+| `author` | `string` | `nil` | Optional author caption |
+| `performanceMode` | `string` | `"Normal"` | `"Normal"`, `"Performance"`, or `"Ultra"` |
+| `mobileSupport` | `boolean` | `false` | Enables responsive touch-friendly scaling |
+| `autoSleep` | `boolean` | `true` | Skips layout and theme work while UI is hidden |
+| `autoPrewarm` | `boolean` | `false` | Prewarms lazy tabs after initial load |
+| `autoVirtualizeThreshold` | `number` | `30` | Threshold hint for large section optimization |
+| `teardown` | `boolean` | `true` | Destroys any previous instance on re-execution |
+| `profile` | `boolean \| string` | enabled | Set to `false` to hide the bottom-left player card |
+| `keySystem` | `table` | `nil` | Key System configuration (see below) |
+| `configuration` | `table` | `nil` | `{ folder, fileName, autoSave, autoLoad }` |
 
-## Attribution and license
+---
 
-The existing repository marks the implementation as a closed-source distribution and reserves all rights. Do not replace that notice with MIT or another open-source license unless the rights holder explicitly authorizes the change. See [`LICENSE.txt`](LICENSE.txt) and [`LICENSE-NOTES.md`](LICENSE-NOTES.md).
+## Built-in Key System (`options.keySystem` / `UI:ShowKeySystem`)
 
-The original project reference is available at <https://github.com/Skibidi-beep232/venyxmoded>.
+Supports four verification methods:
+
+1. **Single Fixed Key (`key`):** Simple and fast for private testing.
+2. **Multiple Keys (`keys`):** Array of accepted key strings.
+3. **Remote Key File (`keyUrl`):** Reads valid key(s) from a raw URL (e.g. GitHub Raw or Pastebin).
+4. **Custom Validator (`validator`):** Receives `inputKey`, returns `true/false, message`.
+
+```lua
+keySystem = {
+    title = "Wuanyx • Key System",
+    subtitle = "Enter your key to unlock the UI.",
+    key = "WUANYX-2026",
+    -- keys = { "KEY-1", "KEY-2" },
+    -- keyUrl = "https://raw.githubusercontent.com/<USER>/<REPO>/<BRANCH>/keys.txt",
+    -- validator = function(inputKey) return inputKey == "ABC", "Status message" end,
+    getKeyUrl = "", -- leave empty or paste your key/Discord link
+    remember = true,
+    folder = "WuanyxUI",
+    fileName = "saved_key.txt",
+    toggleKey = Enum.KeyCode.RightShift,
+    showToggleButton = true,
+    revealMain = true,
+    onSuccess = function(verifiedKey)
+        print("Unlocked with:", verifiedKey)
+    end,
+    onFail = function(msg)
+        print("Verify failed:", msg)
+    end,
+}
+```
+
+---
+
+## Controls Reference
+
+### Core Controls
+
+| Method | Description |
+| :--- | :--- |
+| `section:addLabel(text)` | Single-line text label |
+| `section:addParagraph(title, desc)` | Titled paragraph block |
+| `section:addSeparator()` | Horizontal divider line |
+| `section:addButton(opts, callback)` | Clickable button (supports `cooldown`, white press outline) |
+| `section:addHoldButton(opts, cb)` | Press-and-hold confirmation button |
+| `section:addToggle(opts, default, cb)` | On/Off switch (knob stays white in both states) |
+| `section:addMobileSupportToggle(opts, def, cb)` | Quick toggle for mobile scaling |
+| `section:addTextbox(opts, default, cb)` | Text input box |
+| `section:addKeybind(opts, key, cb, changedCb)` | Rebindable key shortcut |
+| `section:addSlider(opts, def, min, max, cb)` | Numeric range slider |
+| `section:addDropdown(opts, list, def, cb)` | Single-select dropdown |
+| `section:addSearchDropdown(title, list, def, cb)` | Searchable dropdown |
+| `section:addMultiDropdown(title, list, defs, cb)` | Multi-select dropdown |
+
+### Extended Controls
+
+| Method | Description |
+| :--- | :--- |
+| `section:addColorPicker(opts, defColor, cb)` | Color selector |
+| `section:addProgressBar(opts, value, cb)` | Progress indicator bar |
+| `section:addRangeSlider(opts, dMin, dMax, min, max, cb)` | Dual-handle `[min, max]` slider |
+| `section:addSegmentedControl(opts, items, def, cb)` | Segmented pill switcher |
+| `section:addStepper(opts, def, min, max, step, cb)` | `-` / `+` value stepper |
+| `section:addXYPad(opts, defX, defY, cb)` | 2D XY coordinate pad |
+| `section:addRadioGroup(opts, items, def, cb)` | Single-choice radio list |
+| `section:addNumberInput(opts, def, min, max, cb)` | Numeric input with optional unit |
+| `section:addStat(opts, value, color)` | Compact stat readout |
+| `section:addBadge(opts, text, status, cb)` | Status dot + pill badge |
+| `section:addPlayerPicker(opts, def, cb)` | Server player selector |
+| `section:addConsole(opts)` | Built-in log viewer (`Log`, `Clear`, `GetLines`) |
+| `section:addVirtualList(opts, items, rowH, render)` | Virtualized custom row list |
+
+### Control Handle Helpers
+
+- `handle:AddInfo("Description")` — Adds an info (`i`) tooltip button.
+- `handle:AddGear(function(sub) ... end)` — Adds a gear button for sub-options.
+- `handle:OnChange(fn)` — Fires whenever the control value changes.
+- `handle:Get()` / `handle:Set(val, silent)` / `handle:Update(opts)`.
+- `handle:AddCleanup(item)` / `handle:Destroy()`.
+- `handle:MoveUp()` / `MoveDown()` / `MoveToTop()` / `MoveToBottom()` / `MoveTo(idx)`.
+
+---
+
+## Notifications, Dialogs & Window Helpers
+
+- `UI:Notify({ title, text, duration })` — Corner notification card.
+- `UI:Toast({ title, subtitle, duration })` — Lightweight slide-in toast.
+- `UI:Confirm(title, message, callback)` — Yes/No confirmation overlay.
+- `UI:Popup({ title, content, options })` — Multi-button dialog modal.
+- `UI:ShowLoadingScreen(options)` — Startup loading screen.
+- `UI:addHomeTab(options)` — Adds a built-in overview home tab.
+- `UI:FilterCurrentPage(query)` — Filters controls on the active page.
+- `UI:toggle(visible)` / `UI:ToggleMinimise()` / `UI:ToggleMaximise()`.
+- `UI:OpenSettings()` / `UI:CloseSettings()`.
+
+---
+
+## Themes & Presets
+
+Includes 7 built-in presets: `default`, `classic`, `cobalt`, `ember`, `amethyst`, `frost`, `rose`.
+
+```lua
+UI:ChangeTheme("default") -- Apply a preset
+UI:setTheme("Background", Color3.fromRGB(12, 14, 18))
+UI:resetTheme()
+```
+
+---
+
+## Config & Headless State
+
+```lua
+-- Headless state decoupled from UI Instances (ideal for lazy tabs)
+UI:SetState("AutoSaveFlag", true)
+local val = UI:GetState("AutoSaveFlag", false)
+UI:OnStateChanged("AutoSaveFlag", function(newVal)
+    print("State changed:", newVal)
+end)
+
+-- JSON config persistence
+UI:SaveConfig()
+UI:SaveConfigDebounced(nil, 0.5)
+UI:LoadConfig()
+UI:ResetDefaults()
+
+-- Lua table export / import
+local snapshot = UI:ExportConfig()
+UI:ImportConfig(snapshot)
+```
+
+---
+
+## Performance & Diagnostics
+
+- **Virtualized Section:**
+  ```lua
+  local VirtualSec = LabPage:addSection({
+      title = "Virtualized Controls",
+      virtualized = true,
+      viewportHeight = 250,
+  })
+  VirtualSec:ClearVirtual()
+  ```
+- **Lazy Tab:**
+  ```lua
+  local LazyPage = UI:addPage({ title = "Heavy Tab" })
+  LazyPage:setLazyBuilder(function(page)
+      local s = page:addSection({ title = "Loaded on Demand" })
+      s:addLabel("Built only when this tab is first opened.")
+  end)
+  ```
+- **Metrics & Error Log:**
+  ```lua
+  local stats = UI:GetPerfStats()
+  local errors = UI:GetErrors()
+  UI:ClearErrors()
+  UI:SetPerformanceMode("Performance") -- "Normal" | "Performance" | "Ultra"
+  UI:SetLowGpu(true)
+  UI:SetReducedMotion(true)
+  ```
+
+---
+
+## Notes
+
+- **Wuanyx UI Library** is intended for UI development, internal debug panels, and Roblox Luau interface testing.
+- Never hardcode private/admin API keys directly in public client-side scripts.
+- Released under the **MIT License** — see [LICENSE](https://www.google.com/search?q=LICENSE) for details.
